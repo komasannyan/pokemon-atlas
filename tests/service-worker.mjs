@@ -137,4 +137,19 @@ for(const failure of ['open','read','write']){
   assert.equal(res.status,200,`${failure}: online data must not depend on cache storage`);
   assert.deepEqual(await res.json(),{name:'pikachu'});
 }
+// Offline same-origin requests must still receive a controlled response when
+// the browser denies Cache Storage access or a cached resource cannot be read.
+for(const failure of ['open','read']){
+  const env=environment(),cache=new FakeCache();
+  env.stores.set(SHELL,cache);
+  env.online=false;
+  env.storageUnavailable=failure==='open';
+  cache.failReads=failure==='read';
+  for(const [path,mode] of [['src/app.js','no-cors'],['imaginary/page','navigate']]){
+    const {res}=await dispatch(env,get(path,mode));
+    assert.equal(res.status,503,`${failure}: ${path}`);
+    assert.match(res.headers.get('Content-Type'),/text\/plain/);
+    assert.match(await res.text(),/Offline/);
+  }
+}
 console.log('Service Worker: offline responses, cache isolation and online recovery when storage fails verified.');
