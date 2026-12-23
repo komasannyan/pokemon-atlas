@@ -57,12 +57,14 @@ async function sameOrigin(event){
     }
     return res;
   }catch(error){
-    const cache=await caches.open(SHELL);
-    const cached=await cache.match(req,{ignoreSearch:true});
-    if(cached)return cached;
-    if(req.mode==='navigate'){
-      return (await cache.match('./index.html')) || (await cache.match('./')) || offlineResponse();
-    }
+    try{
+      const cache=await caches.open(SHELL);
+      const cached=await cache.match(req,{ignoreSearch:true});
+      if(cached)return cached;
+      if(req.mode==='navigate'){
+        return (await cache.match('./index.html')) || (await cache.match('./')) || offlineResponse();
+      }
+    }catch{} // Cache Storage may be disabled or a read may fail.
     return offlineResponse();
   }
 }
